@@ -42,7 +42,7 @@ function koreanError(error, fallback = "잠시 후 다시 시도해 주세요") 
     [/email not confirmed/i, "아직 메일 확인을 하지 않았습니다. 받은 메일의 링크를 누른 뒤 로그인해 주세요."],
     [/already registered|already exists/i, "이미 가입된 이메일입니다. 로그인 탭에서 들어오세요."],
     [/rate limit|too many/i, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."],
-    [/password should be at least|weak password/i, "비밀번호를 6자 이상으로 정해 주세요."],
+    [/password should be at least|weak password|password should contain/i, PASSWORD_RULE],
     [/invalid email|unable to validate email|email address .* is invalid/i, "이메일 주소를 다시 확인해 주세요."],
     [/row-level security|violates|permission denied/i, "이 작업을 할 권한이 없습니다."],
     [/payload too large|exceeded the maximum allowed size|maximum allowed size/i, "사진이 너무 큽니다. 다른 사진을 골라 주세요."],
@@ -59,10 +59,17 @@ function fail(error, fallback) {
 
 // ---------- 계정 ----------
 
+// 가입 비밀번호 규칙 (Supabase 설정과 같게: 8자 이상, 영문과 숫자를 모두 넣기)
+// 예전에 6~7자로 가입한 사람도 로그인은 그대로 된다. 이 규칙은 새로 가입할 때만 본다
+const PASSWORD_RULE = "비밀번호는 8자 이상, 영문과 숫자를 섞어서 정해 주세요.";
+function passwordOk(password) {
+  return password.length >= 8 && /[A-Za-z]/.test(password) && /[0-9]/.test(password);
+}
+
 // 가입. 메일 확인을 켜 두었으므로 보통은 { needsConfirm: true }를 돌려준다
 async function signUp(email, password) {
   email = email.trim().toLowerCase();
-  if (password.length < 6) throw new Error("비밀번호를 6자 이상으로 정해 주세요.");
+  if (!passwordOk(password)) throw new Error(PASSWORD_RULE);
   const { data, error } = await db.auth.signUp({
     email, password,
     options: { emailRedirectTo: new URL("login.html", location.href).href },
