@@ -2,7 +2,7 @@
 
 보드 주인이 보드를 만들고, 보드에 카드(이름·내용·사진·색)를 붙입니다. 계정·보드·카드·사진은 Supabase(서버)에 저장되어, 보드 링크만 있으면 누구나 같은 보드를 보고 가입 없이 카드를 붙일 수 있습니다. 누가 어디서 카드를 붙이거나 지우든 새로고침 없이 바로 나타납니다.
 
-- 사이트: https://moa-board.korea625.workers.dev
+- 사이트: https://moaboard.aiyoon.com (예전 주소 https://moa-board.korea625.workers.dev 도 계속 열림)
 - 사이트는 Cloudflare Workers, 데이터는 Supabase(서울), 코드는 GitHub
 
 ## 파일
@@ -24,7 +24,7 @@
 
 - 이 폴더에서 `wrangler dev` 를 실행하고 `http://localhost:8787` 을 연다. 배포될 모습과 가장 비슷하다.
 - 내 컴퓨터에서 열어도 데이터는 실제 Supabase 프로젝트에 저장된다. 시험한 보드·카드는 지워 둔다.
-- 가입 확인 메일의 링크는 Supabase의 Redirect URLs에 등록된 주소(배포 사이트, `http://localhost:8787`)로만 돌아온다.
+- 가입 확인 메일의 링크는 Supabase의 Redirect URLs에 등록된 주소(`moaboard.aiyoon.com`, workers.dev 주소, `http://localhost:8787`)로만 돌아온다.
 
 ## 배포
 

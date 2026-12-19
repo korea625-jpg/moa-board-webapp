@@ -331,6 +331,21 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 ---
 
+## 7단계. 내 도메인(aiyoon.com)에 붙이기
+
+- [x] Cloudflare에서 aiyoon.com 상태 확인: 모아보드와 같은 계정에 있고 **Active**(무료 플랜), DNS 레코드 0개라 어떤 서브도메인 이름도 겹치지 않음
+- [x] **[모아]** 서브도메인 이름 정하기 → **`moaboard`** (앱 이름과 같아 헷갈리지 않음. `moa`는 프로젝트 모음용으로 남겨 둠)
+- [x] `wrangler.jsonc`에 `routes`로 커스텀 도메인(`moaboard.aiyoon.com`) 추가 → `wrangler deploy`. DNS 레코드와 HTTPS 인증서는 Cloudflare가 자동으로 만들었고, 배포 직후 바로 열림. `workers_dev: true`로 예전 주소도 계속 열리게 둠
+- [x] Supabase **Site URL**을 `https://moaboard.aiyoon.com`으로 바꾸고, **Redirect URLs**에 `https://moaboard.aiyoon.com/**` 추가 (workers.dev, localhost 주소는 그대로 둠, 모두 3개)
+- [x] 첫 화면의 `og:url`, README, 주소 모음을 새 주소로 고치기
+- [x] 새 주소에서 확인 (주인 창 + 로그인 안 한 손님 창, 시험 계정·보드·사진은 끝난 뒤 지움)
+  - 로그인 → 보드 만들기 → 사진 카드 붙이기, 사진 보임
+  - 손님 창에서 붙인 카드가 주인 화면에 바로 뜨고, 주인이 지우면 손님 화면에서도 바로 사라짐
+  - README.md, wrangler.jsonc는 404 (사이트에 안 보임), 콘솔 오류·경고 없음
+- [ ] **[모아]** 새 주소(https://moaboard.aiyoon.com)에서 실제 이메일로 가입 → 확인 메일 링크가 새 주소로 돌아오는지 확인
+
+---
+
 ## 업데이트하는 법 (배포 후)
 
 1. 코드를 고친다
@@ -344,7 +359,8 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 | 무엇 | 주소 |
 |---|---|
 | GitHub 저장소 | https://github.com/korea625-jpg/moa-board-webapp |
-| 사이트 | https://moa-board.korea625.workers.dev |
+| 사이트 | https://moaboard.aiyoon.com (내 도메인) |
+| 사이트 (예전 주소, 계속 열림) | https://moa-board.korea625.workers.dev |
 | Supabase 프로젝트 | `moa-board` (서울) · https://supabase.com/dashboard/project/slpeorpsspsuzluijwae |
 | Supabase API 주소 | https://slpeorpsspsuzluijwae.supabase.co |
 
