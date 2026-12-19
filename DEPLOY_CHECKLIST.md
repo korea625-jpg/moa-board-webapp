@@ -1,0 +1,280 @@
+# 모아보드 배포 체크리스트 (수업 방식)
+
+**GitHub**에 코드를 올리고, **Cloudflare Workers**로 사이트를 띄우고, **Supabase**에 데이터를 모아서 다른 사람이 링크로 같이 쓰게 합니다.
+
+- `[x]` 끝난 일 · `[ ]` 남은 일
+- **[사용자]** 표시는 본인이 직접 해야 하는 일입니다 (로그인, 비밀번호, 허용 버튼, 결제·약관 동의 등). 나머지는 Claude가 합니다.
+- 브라우저 작업은 **Aside**에서 합니다.
+
+```
+내 컴퓨터 (moa-board 폴더)
+   │  git push
+   ▼
+GitHub  ── 코드 보관 (korea625-jpg/moa-board-webapp)
+   │  wrangler deploy
+   ▼
+Cloudflare Workers ── 사이트 주소 (moa-board.<계정>.workers.dev)
+   │  브라우저에서 직접 읽고 씀
+   ▼
+Supabase ── 계정 · 보드 · 카드 · 사진 저장, 실시간 알림
+```
+
+---
+
+## 0단계. 준비 (프로그램과 계정)
+
+### 프로그램 (Windows)
+
+- [x] Git 2.55
+- [x] GitHub CLI(`gh`) 2.102
+- [x] Node.js 24 + npm 11
+- [x] Python 3.12 (내 컴퓨터에서 미리보기용)
+- [x] Wrangler 4.176 설치 (`npm install -g wrangler`)
+
+### GitHub 계정
+
+- [x] GitHub CLI가 쓰는 계정을 저장소 주인 `korea625-jpg`로 전환 (`gh auth switch -u korea625-jpg`)
+- [x] moa-board 폴더에서만 커밋 작성자를 `korea625-jpg`로 설정 (다른 프로젝트의 설정은 그대로)
+- [x] `korea625-jpg/moa-board-webapp` 저장소에 올릴 권한 있는지 확인
+- [x] Aside에서 GitHub 웹 로그인
+
+### 사이트 계정
+
+- [x] Supabase 로그인 (Aside)
+- [x] Google Search Console 로그인 (Aside)
+- [x] Microsoft Clarity 로그인 (Aside)
+- [ ] **[사용자]** Cloudflare 로그인 (Aside)
+  - Aside에 열린 `dash.cloudflare.com/login` 탭에서 비밀번호를 넣고 로그인합니다. 이메일은 넣어 두었습니다.
+  - 계정이 없으면 같은 화면의 **Sign up**으로 가입합니다.
+  - 메일 인증이나 2단계 확인 코드가 오면 직접 입력합니다.
+
+---
+
+## 1단계. 폴더 정리하고 GitHub에 올리기
+
+지금은 HTML 파일이 저장소 맨 위에 있어서 그대로 올리면 `README.md`, `DEPLOY_CHECKLIST.md`까지 사이트에서 열립니다. 사이트 파일만 `public/` 폴더로 모읍니다.
+
+- [x] `index.html`, `login.html`, `dashboard.html`, `board.html`, `app.js`, `style.css` → `public/` 폴더로 옮기기 (`git mv`로 옮겨 기록 유지)
+- [x] Cloudflare 설정 파일 `wrangler.jsonc` 만들기
+  ```jsonc
+  {
+    "name": "moa-board",
+    "compatibility_date": "2026-12-19",
+    "assets": { "directory": "./public" }
+  }
+  ```
+- [x] `.gitignore` 만들기 (`.wrangler/`, `node_modules/`, `.env*` 등이 GitHub에 올라가지 않게)
+- [x] `README.md`의 "내 컴퓨터에서 열기"를 `public` 폴더 기준으로 고치기
+- [x] 체크리스트 이름을 수업 자료와 같은 `DEPLOY_CHECKLIST.md`로 바꾸기 (원래 `DEPLOY.md`)
+- [x] 내 컴퓨터에서 `public` 폴더를 띄워 4개 페이지가 다 열리는지 확인 (`wrangler dev`로 Cloudflare와 같은 방식으로 확인)
+  - 가입 → 보드 만들기 → 카드 붙이기 → 보드 화면에 카드 표시까지 확인
+  - `README.md`, `DEPLOY_CHECKLIST.md`, `wrangler.jsonc`는 사이트에서 열리지 않음(404)
+  - 알아 둘 점: Cloudflare는 `login.html`을 `/login`처럼 `.html` 없는 주소로 바꿔 보여 줍니다. 보드 링크의 `?id=...`는 그대로 유지됩니다
+- [ ] 커밋하고 `git push` → GitHub 저장소 화면에서 `public/` 폴더가 보이는지 확인
+
+---
+
+## 2단계. Cloudflare Workers에 배포하기
+
+- [ ] **[사용자]** Wrangler가 내 Cloudflare 계정을 쓰도록 허용
+  - Claude가 `wrangler login`을 실행하면 Aside에 Cloudflare 허용 화면이 열립니다.
+  - 화면에 나온 계정이 맞는지 보고 **Allow**를 누릅니다.
+- [ ] `wrangler whoami`로 계정 연결 확인
+- [ ] **[사용자]** (처음 한 번) workers.dev 하위 주소 이름 정하기
+  - 첫 배포 때 Cloudflare가 `<이름>.workers.dev`의 `<이름>`을 정하라고 하면, Aside에 열린 화면에서 원하는 이름을 넣습니다. 사이트 주소에 들어가니 영어 소문자로 짧게 정합니다.
+- [ ] `wrangler deploy`로 배포 → 사이트 주소 받기
+- [ ] 사이트 주소를 이 문서 맨 아래 "주소 모음"에 적기
+- [ ] 사이트 주소에서 첫 화면, 로그인 화면, 보드 화면이 열리는지 확인
+- [ ] 폰에서도 열어 보기
+
+> 여기까지 하면 링크로 사이트는 열리지만, 데이터는 아직 각자 브라우저에만 저장됩니다. **같이 쓰려면 3~4단계**가 필요합니다.
+
+---
+
+## 3단계. Supabase 준비하기
+
+### 3-1. 프로젝트 만들기
+
+- [ ] **[사용자]** Supabase 새 프로젝트 만들기
+  - Aside에 열린 Supabase **New project** 화면에서 만듭니다.
+  - Name: `moa-board`
+  - Database Password: **Generate a password**를 누르고, 비밀번호 관리자에 저장합니다. 이 비밀번호는 Claude에게 알려 주지 않습니다.
+  - Region: `Northeast Asia (Seoul)`
+  - Plan: Free
+- [ ] `Project URL`과 `anon public` 키(공개용) 확인 → 코드에 넣을 값
+  - ⚠️ `service_role` 키는 모든 데이터를 지울 수 있는 관리자 키라서 **코드, GitHub, 채팅 어디에도 넣지 않습니다.**
+
+### 3-2. 표 만들기 (SQL Editor)
+
+글자 수 제한은 지금 화면의 입력칸(이름 20자, 내용 1000자, 보드 제목 60자, 설명 200자)과 같습니다.
+
+- [ ] `boards`, `cards` 표 만들기
+  ```sql
+  create table boards (
+    id          uuid primary key default gen_random_uuid(),
+    owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+    title       text not null check (char_length(title) between 1 and 60),
+    description text check (char_length(description) <= 200),
+    created_at  timestamptz not null default now()
+  );
+
+  create table cards (
+    id          uuid primary key default gen_random_uuid(),
+    board_id    uuid not null references boards(id) on delete cascade,
+    author_name text not null check (char_length(author_name) between 1 and 20),
+    content     text not null check (char_length(content) between 1 and 1000),
+    color       text not null default 'paper'
+                check (color in ('butter','peach','mint','sky','lilac','paper')),
+    image_url   text,
+    created_at  timestamptz not null default now()
+  );
+  create index on cards (board_id, created_at desc);
+  ```
+
+### 3-3. 누가 무엇을 할 수 있는지 정하기 (RLS, 꼭 해야 함)
+
+RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카드를 지울 수 있습니다.
+
+- [ ] 권한 규칙 넣기
+  ```sql
+  alter table boards enable row level security;
+  alter table cards  enable row level security;
+
+  -- 보드: 링크가 있으면 누구나 보기, 만들기·고치기·지우기는 주인만
+  create policy "보드 보기"   on boards for select using (true);
+  create policy "보드 만들기" on boards for insert to authenticated with check (owner = auth.uid());
+  create policy "보드 고치기" on boards for update to authenticated using (owner = auth.uid());
+  create policy "보드 지우기" on boards for delete to authenticated using (owner = auth.uid());
+
+  -- 카드: 누구나 보고 붙이기(가입 없이), 지우기는 보드 주인만
+  create policy "카드 보기"   on cards for select using (true);
+  create policy "카드 붙이기" on cards for insert with check (true);
+  create policy "카드 지우기" on cards for delete to authenticated
+    using (exists (select 1 from boards b where b.id = cards.board_id and b.owner = auth.uid()));
+  ```
+- [ ] 두 표 모두 RLS가 켜졌는지 확인
+
+> 알아 둘 점: "보드 보기 = 누구나"라서, 마음먹고 API를 직접 부르면 보드 목록 전체를 읽을 수 있습니다. 보드 제목에 개인정보를 적지 않도록 안내합니다.
+
+### 3-4. 실시간, 사진, 로그인 설정
+
+- [ ] 실시간 켜기: `alter publication supabase_realtime add table cards;`
+- [ ] 사진 저장소 `card-photos` 만들기 (공개, 파일 1 MB 이하, `image/jpeg`만)
+  ```sql
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('card-photos', 'card-photos', true, 1048576, array['image/jpeg']);
+
+  create policy "카드 사진 올리기" on storage.objects
+    for insert with check (bucket_id = 'card-photos');
+  ```
+- [ ] Authentication → URL Configuration
+  - Site URL: 2단계에서 받은 사이트 주소
+  - Redirect URLs: 사이트 주소, `http://localhost:8000`
+- [ ] **[사용자]** 가입 확인 메일을 쓸지 정하기
+  - 켜 두면(기본값) 가입 후 받은 메일의 링크를 눌러야 로그인됩니다. 안전하지만 수업 중 테스트가 느려집니다.
+  - 무료 플랜은 확인 메일을 시간당 몇 통만 보낼 수 있습니다.
+
+---
+
+## 4단계. 코드를 Supabase에 연결하기
+
+- [ ] 모든 페이지에 Supabase 라이브러리 넣기 (`app.js` 바로 위)
+  ```html
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  ```
+- [ ] `app.js` 맨 위에 `Project URL`과 `anon public` 키 넣기
+- [ ] `app.js`의 저장 함수를 Supabase로 바꾸기
+
+  | 지금 함수 | 바꿀 내용 |
+  |---|---|
+  | `signUp` / `signIn` / `signOut` | `db.auth.signUp` / `signInWithPassword` / `signOut` (`hashPassword` 삭제) |
+  | `currentUser` | `db.auth.getSession()` |
+  | `listMyBoards` | `boards` 표에서 내 보드 + 카드 수 |
+  | `createBoard` / `getBoard` | `boards` 표 insert / select |
+  | `listCards` / `addCard` / `deleteCard` | `cards` 표 select(최신 300장) / insert / delete |
+  | 사진 | data URL 대신 `card-photos`에 파일로 올리고 주소를 `image_url`에 저장 |
+  | 다른 탭 반영 (`storage` 이벤트) | Supabase 실시간 구독으로 바꾸기 (다른 기기까지 반영) |
+
+- [ ] 함수가 서버를 기다리게(비동기) 바뀌므로 `login.html`, `dashboard.html`, `board.html`에서 부르는 곳마다 `await` 붙이기
+- [ ] "이 브라우저에만 저장됩니다" 안내 띄우는 부분(`showSetupNotice`) 지우기
+- [ ] `README.md`의 "알아 둘 한계" 고치기
+
+---
+
+## 5단계. 확인하고 다시 배포하기
+
+### 내 컴퓨터에서 먼저
+
+- [ ] 가입 → 보드 만들기 → 카드 붙이기
+- [ ] **다른 브라우저(또는 시크릿 창)** 에서 보드 링크를 열어 카드가 보이는지
+- [ ] 시크릿 창에서 붙인 카드가 원래 창에 새로고침 없이 뜨는지
+- [ ] 로그인 안 한 창에서 카드 지우기 버튼이 안 보이고, 지워지지도 않는지
+- [ ] 사진 카드가 올라가고 다른 창에서도 보이는지
+- [ ] 개발자 도구 Console에 빨간 오류가 없는지
+
+### 배포
+
+- [ ] 커밋하고 `git push`
+- [ ] `wrangler deploy`
+- [ ] **[사용자]** 폰과 노트북 두 기기로 같은 보드를 열어 카드 붙이기가 서로 보이는지 확인
+
+---
+
+## 6단계. 공개 전 마지막 점검
+
+### 보안
+
+- [ ] GitHub에 `service_role` 키, DB 비밀번호가 없다 (한 번이라도 올렸다면 Supabase에서 키 새로 발급)
+- [ ] 두 표 모두 RLS가 켜져 있다
+- [ ] 로그인 안 한 상태로 남의 보드·카드를 지울 수 없다
+- [ ] 카드 글은 `textContent`로 그려 HTML이 실행되지 않는다 (지금 코드가 이미 이렇게 함)
+
+### 악용 대비
+
+- [ ] 이상한 카드는 보드 주인이 지울 수 있다
+- [ ] 사진 크기 제한(1 MB, JPEG)이 걸려 있다
+- [ ] Supabase **Reports**에서 사용량 보는 곳 알아 두기
+
+### 개인정보
+
+- [ ] **[사용자]** 이메일을 받으므로, 공개 서비스로 운영한다면 개인정보 처리방침(무엇을 모으고 어디에 얼마나 보관하는지)을 둘지 정하기
+- [ ] **[사용자]** 탈퇴·삭제 요청을 어떻게 처리할지 정하기
+
+### 화면
+
+- [ ] 폰 세로 화면에서 카드 붙이기가 편하다
+- [ ] 첫 화면 문구("가입 없이 폰으로 카드를 붙이고…")가 실제 동작과 맞다
+- [ ] 카카오톡 등에 링크를 붙였을 때 제목이 잘 보인다 (필요하면 `og:title` 추가)
+
+---
+
+## 업데이트하는 법 (배포 후)
+
+1. 코드를 고친다
+2. `git push` (GitHub에 기록)
+3. `wrangler deploy` (사이트에 반영, 몇 초)
+
+---
+
+## 주소 모음
+
+| 무엇 | 주소 |
+|---|---|
+| GitHub 저장소 | https://github.com/korea625-jpg/moa-board-webapp |
+| 사이트 | (2단계 후 적기) |
+| Supabase 프로젝트 | (3단계 후 적기) |
+
+---
+
+## 문제가 생기면
+
+| 증상 | 먼저 볼 곳 |
+|---|---|
+| `git push`가 권한 없음(403) | `gh auth status`에서 Active account가 `korea625-jpg`인지 |
+| `wrangler deploy`가 로그인하라고 함 | `wrangler login` 다시, `wrangler whoami`로 확인 |
+| 사이트에 README가 보임 / 404 | `wrangler.jsonc`의 `assets.directory`가 `./public`인지 |
+| 고쳤는데 사이트가 그대로 | `wrangler deploy` 했는지, 브라우저 강력 새로고침(Ctrl+Shift+R) |
+| 로그인 후 이상한 주소로 감 | Supabase → Authentication → URL Configuration |
+| 카드가 안 붙음 (`row-level security`) | 3-3 권한 규칙이 다 들어갔는지 |
+| 다른 사람 카드가 실시간으로 안 뜸 | 3-4 실시간 켰는지 |
+| 사진이 안 올라감 | 버킷 `card-photos`, 공개 여부, 업로드 권한 규칙 |

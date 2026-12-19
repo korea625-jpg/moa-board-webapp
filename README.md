@@ -4,19 +4,27 @@
 
 ## 파일
 
+사이트에 올라가는 파일은 모두 `public/` 폴더에 있습니다.
+
 | 파일 | 하는 일 |
 |---|---|
-| `index.html` | 첫 화면. 소개와 「보드 만들기」 버튼 |
-| `login.html` | 이메일·비밀번호로 가입하고 로그인 |
-| `dashboard.html` | 로그인한 사람의 보드 목록, 새 보드 만들기, 링크 복사, 로그아웃 |
-| `board.html?id=보드id` | 보드 화면. 카드를 보고 붙인다. 보드 주인은 카드를 지운다 |
-| `app.js` | 모든 페이지가 같이 쓰는 함수: 계정 · 보드 · 카드를 이 브라우저(localStorage)에 저장, 알림, 시간 표시 |
-| `style.css` | 모든 페이지의 디자인. 색과 글꼴은 맨 위 `:root`에서 바꾼다 |
+| `public/index.html` | 첫 화면. 소개와 「보드 만들기」 버튼 |
+| `public/login.html` | 이메일·비밀번호로 가입하고 로그인 |
+| `public/dashboard.html` | 로그인한 사람의 보드 목록, 새 보드 만들기, 링크 복사, 로그아웃 |
+| `public/board.html?id=보드id` | 보드 화면. 카드를 보고 붙인다. 보드 주인은 카드를 지운다 |
+| `public/app.js` | 모든 페이지가 같이 쓰는 함수: 계정 · 보드 · 카드를 이 브라우저(localStorage)에 저장, 알림, 시간 표시 |
+| `public/style.css` | 모든 페이지의 디자인. 색과 글꼴은 맨 위 `:root`에서 바꾼다 |
+| `wrangler.jsonc` | Cloudflare Workers 배포 설정. `public/` 폴더를 사이트로 올린다 |
+| `DEPLOY_CHECKLIST.md` | 배포 체크리스트 (GitHub + Cloudflare Workers + Supabase) |
 
 ## 내 컴퓨터에서 열기
 
-- `index.html`을 브라우저로 연다.
-- 또는 이 폴더에서 `python3 -m http.server 8000` 을 실행하고 `http://localhost:8000` 을 연다.
+- 이 폴더에서 `python -m http.server 8000 --directory public` 을 실행하고 `http://localhost:8000` 을 연다.
+- 또는 `wrangler dev` 를 실행하고 안내된 주소(보통 `http://localhost:8787`)를 연다. 배포될 모습과 가장 비슷하다.
+
+## 배포
+
+`wrangler deploy` 로 Cloudflare Workers에 올린다. 처음이라면 [DEPLOY_CHECKLIST.md](DEPLOY_CHECKLIST.md)를 따라 한다.
 
 ## 알아 둘 한계
 
