@@ -100,90 +100,107 @@ Supabase ── 계정 · 보드 · 카드 · 사진 저장, 실시간 알림
 
 ### 3-0. Supabase MCP 연결 (Claude가 Supabase를 직접 다루게)
 
-- [x] **[모아]** 공식 `supabase` 플러그인 설치 (claude.ai 플러그인 페이지에서 추가함, 설치 확인됨)
-- [ ] **[모아]** 새 대화 열기: 플러그인은 대화를 시작할 때 불러오므로, 이 폴더에서 새 대화를 열고 「DEPLOY_CHECKLIST.md 보고 3-0단계 Supabase 로그인부터 이어서 해 줘」라고 말합니다
-- [ ] **[모아]** Supabase 로그인: 새 대화 입력창에 `/mcp` → `supabase` → 로그인(Authenticate) → 브라우저의 Supabase 권한 화면에서 조직을 고르고 **Authorize**
-- [ ] 연결 확인 (Claude가 Supabase 조직·프로젝트 목록을 읽어 봄)
+- [x] **[모아]** 공식 `supabase` 플러그인 설치 (claude.ai 플러그인 페이지에서 추가)
+- [x] 연결 확인: 설치 후 이 대화에도 Supabase 도구가 들어와서 새 대화 없이 진행함 (조직 `moa`, 무료 플랜)
+  - 도구가 안 보이면: 새 대화를 열고 입력창에 `/mcp` → `supabase` → 로그인(Authenticate) → 브라우저의 Supabase 권한 화면에서 조직을 고르고 **Authorize**
 
-> MCP가 연결되면 3-2 ~ 3-4의 SQL을 Claude가 직접 실행할 수 있습니다. 연결하지 않아도 Supabase 화면의 SQL Editor에 붙여 넣어 같은 일을 할 수 있습니다.
+> 아래 SQL은 Claude가 Supabase MCP로 직접 실행했습니다. MCP 없이 할 때는 Supabase 화면의 **SQL Editor**에 붙여 넣으면 됩니다.
 
 ### 3-1. 프로젝트 만들기
 
-- [ ] **[모아]** Supabase 새 프로젝트 만들기
-  - Aside에 열린 Supabase **New project** 화면에서 만듭니다.
-  - Name: `moa-board`
-  - Database Password: **Generate a password**를 누르고, 비밀번호 관리자에 저장합니다. 이 비밀번호는 Claude에게 알려 주지 않습니다.
-  - Region: `Northeast Asia (Seoul)`
-  - Plan: Free
-- [ ] `Project URL`과 `anon public` 키(공개용) 확인 → 코드에 넣을 값
-  - ⚠️ `service_role` 키는 모든 데이터를 지울 수 있는 관리자 키라서 **코드, GitHub, 채팅 어디에도 넣지 않습니다.**
+- [x] **[모아]** 어느 프로젝트를 쓸지 정하기 → 원래 있던 빈 프로젝트(영국 런던)는 두고 **서울에 새로 만들기**로 정함
+- [x] 새 프로젝트 `moa-board` 만들기: 조직 `moa`, 지역 Seoul(`ap-northeast-2`), 무료
+- [x] `Project URL`, 공개용 키(`sb_publishable_…`) 확인 → 4단계에서 코드에 넣음
+  - ⚠️ `secret`/`service_role` 키는 모든 데이터를 지울 수 있는 관리자 키라서 **코드, GitHub, 채팅 어디에도 넣지 않습니다.**
+- [ ] **[모아]** (선택) 안 쓰는 런던 프로젝트 정리: 무료 플랜은 활성 프로젝트가 2개까지라, 나중에 칸이 필요하면 Supabase 화면에서 일시 정지(Pause)하거나 지웁니다
 
-### 3-2. 표 만들기 (SQL Editor)
+### 3-2. 표 만들기
 
-글자 수 제한은 지금 화면의 입력칸(이름 20자, 내용 1000자, 보드 제목 60자, 설명 200자)과 같습니다.
+글자 수 제한은 화면의 입력칸(이름 20자, 내용 1000자, 보드 제목 60자, 설명 200자)과 같습니다.
 
-- [ ] `boards`, `cards` 표 만들기
+- [x] `boards`, `cards` 표 만들기 (마이그레이션 `create_boards_and_cards`)
   ```sql
-  create table boards (
+  create table public.boards (
     id          uuid primary key default gen_random_uuid(),
     owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
     title       text not null check (char_length(title) between 1 and 60),
     description text check (char_length(description) <= 200),
     created_at  timestamptz not null default now()
   );
+  create index boards_owner_created_idx on public.boards (owner, created_at desc);
 
-  create table cards (
+  create table public.cards (
     id          uuid primary key default gen_random_uuid(),
-    board_id    uuid not null references boards(id) on delete cascade,
+    board_id    uuid not null references public.boards(id) on delete cascade,
     author_name text not null check (char_length(author_name) between 1 and 20),
     content     text not null check (char_length(content) between 1 and 1000),
     color       text not null default 'paper'
                 check (color in ('butter','peach','mint','sky','lilac','paper')),
-    image_url   text,
+    image_url   text check (image_url is null or char_length(image_url) <= 500),
     created_at  timestamptz not null default now()
   );
-  create index on cards (board_id, created_at desc);
+  create index cards_board_created_idx on public.cards (board_id, created_at desc);
   ```
 
 ### 3-3. 누가 무엇을 할 수 있는지 정하기 (RLS, 꼭 해야 함)
 
 RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카드를 지울 수 있습니다.
 
-- [ ] 권한 규칙 넣기
+- [x] 권한 규칙 넣기 (마이그레이션 `rls_boards_and_cards`)
   ```sql
-  alter table boards enable row level security;
-  alter table cards  enable row level security;
+  alter table public.boards enable row level security;
+  alter table public.cards  enable row level security;
 
   -- 보드: 링크가 있으면 누구나 보기, 만들기·고치기·지우기는 주인만
-  create policy "보드 보기"   on boards for select using (true);
-  create policy "보드 만들기" on boards for insert to authenticated with check (owner = auth.uid());
-  create policy "보드 고치기" on boards for update to authenticated using (owner = auth.uid());
-  create policy "보드 지우기" on boards for delete to authenticated using (owner = auth.uid());
+  create policy "보드 보기"   on public.boards for select to anon, authenticated using (true);
+  create policy "보드 만들기" on public.boards for insert to authenticated with check (owner = (select auth.uid()));
+  create policy "보드 고치기" on public.boards for update to authenticated
+    using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+  create policy "보드 지우기" on public.boards for delete to authenticated using (owner = (select auth.uid()));
 
-  -- 카드: 누구나 보고 붙이기(가입 없이), 지우기는 보드 주인만
-  create policy "카드 보기"   on cards for select using (true);
-  create policy "카드 붙이기" on cards for insert with check (true);
-  create policy "카드 지우기" on cards for delete to authenticated
-    using (exists (select 1 from boards b where b.id = cards.board_id and b.owner = auth.uid()));
+  -- 카드: 누구나 보고 붙이기(가입 없이, 있는 보드에만), 지우기는 보드 주인만. 고치기는 없음
+  create policy "카드 보기"   on public.cards for select to anon, authenticated using (true);
+  create policy "카드 붙이기" on public.cards for insert to anon, authenticated
+    with check (exists (select 1 from public.boards b where b.id = board_id));
+  create policy "카드 지우기" on public.cards for delete to authenticated
+    using (exists (select 1 from public.boards b where b.id = cards.board_id and b.owner = (select auth.uid())));
   ```
-- [ ] 두 표 모두 RLS가 켜졌는지 확인
+- [x] 두 표 모두 RLS 켜짐 확인 (boards 규칙 4개, cards 규칙 3개), Supabase 보안 점검(Advisors) 경고 0개
+- [x] 규칙이 실제로 지켜지는지 시험 (테스트 데이터는 모두 되돌림)
+
+  | 시험 | 결과 |
+  |---|---|
+  | 로그인한 주인이 보드 만들기 | 됨 |
+  | 비로그인이 보드 만들기 | 막힘 |
+  | 비로그인이 카드 붙이기 | 됨 |
+  | 없는 보드에 카드 붙이기 | 막힘 |
+  | 비로그인이 카드 지우기 | 0건 (막힘) |
+  | 다른 사람이 카드 지우기 | 0건 (막힘) |
+  | 보드 주인이 카드 지우기 | 1건 (됨) |
 
 > 알아 둘 점: "보드 보기 = 누구나"라서, 마음먹고 API를 직접 부르면 보드 목록 전체를 읽을 수 있습니다. 보드 제목에 개인정보를 적지 않도록 안내합니다.
 
 ### 3-4. 실시간, 사진, 로그인 설정
 
-- [ ] 실시간 켜기: `alter publication supabase_realtime add table cards;`
-- [ ] 사진 저장소 `card-photos` 만들기 (공개, 파일 1 MB 이하, `image/jpeg`만)
+- [x] 실시간 켜기: `cards` 표 (마이그레이션 `realtime_and_card_photos`)
+- [x] 사진 저장소 `card-photos` 만들기: 공개, 파일 1 MB 이하, `image/jpeg`만
   ```sql
+  alter publication supabase_realtime add table public.cards;
+
   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
   values ('card-photos', 'card-photos', true, 1048576, array['image/jpeg']);
 
-  create policy "카드 사진 올리기" on storage.objects
-    for insert with check (bucket_id = 'card-photos');
+  -- 누구나 올리기만 가능 (목록 보기·덮어쓰기·지우기는 안 됨)
+  -- 파일 이름은 '<보드id>/<파일>.jpg', 그 보드가 실제로 있어야 함
+  create policy "카드 사진 올리기" on storage.objects for insert to anon, authenticated
+    with check (
+      bucket_id = 'card-photos'
+      and exists (select 1 from public.boards b where b.id::text = (storage.foldername(name))[1])
+    );
   ```
-- [ ] Authentication → URL Configuration
-  - Site URL: 2단계에서 받은 사이트 주소
-  - Redirect URLs: 사이트 주소, `http://localhost:8000`
+- [x] Authentication → URL Configuration (Aside에서 설정, 새로고침 후에도 저장 확인)
+  - Site URL: `https://moa-board.korea625.workers.dev` (원래 `http://localhost:3000`)
+  - Redirect URLs: `https://moa-board.korea625.workers.dev/**`, `http://localhost:8787/**`
 - [ ] **[모아]** 가입 확인 메일을 쓸지 정하기
   - 켜 두면(기본값) 가입 후 받은 메일의 링크를 눌러야 로그인됩니다. 안전하지만 수업 중 테스트가 느려집니다.
   - 무료 플랜은 확인 메일을 시간당 몇 통만 보낼 수 있습니다.
@@ -276,7 +293,8 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 |---|---|
 | GitHub 저장소 | https://github.com/korea625-jpg/moa-board-webapp |
 | 사이트 | https://moa-board.korea625.workers.dev |
-| Supabase 프로젝트 | (3단계 후 적기) |
+| Supabase 프로젝트 | `moa-board` (서울) · https://supabase.com/dashboard/project/slpeorpsspsuzluijwae |
+| Supabase API 주소 | https://slpeorpsspsuzluijwae.supabase.co |
 
 ---
 
