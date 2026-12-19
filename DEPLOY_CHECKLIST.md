@@ -209,43 +209,54 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 ## 4단계. 코드를 Supabase에 연결하기
 
-- [ ] 모든 페이지에 Supabase 라이브러리 넣기 (`app.js` 바로 위)
+- [x] 모든 페이지에 Supabase 라이브러리 넣기 (`app.js` 바로 위, 버전 고정)
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
   ```
-- [ ] `app.js` 맨 위에 `Project URL`과 `anon public` 키 넣기
-- [ ] `app.js`의 저장 함수를 Supabase로 바꾸기
+- [x] `app.js` 맨 위에 `Project URL`과 공개용 키(`sb_publishable_…`) 넣기 (공개해도 되는 값. 권한은 3-3의 RLS 규칙이 지킴)
+- [x] `app.js`의 저장 함수를 Supabase로 바꾸기
 
-  | 지금 함수 | 바꿀 내용 |
+  | 함수 | 바뀐 내용 |
   |---|---|
-  | `signUp` / `signIn` / `signOut` | `db.auth.signUp` / `signInWithPassword` / `signOut` (`hashPassword` 삭제) |
+  | `signUp` | `db.auth.signUp`. 확인 메일을 켜 두어서 `{ needsConfirm: true }`를 돌려줌. 이미 가입된 이메일도 알아챔 |
+  | `signIn` / `signOut` | `db.auth.signInWithPassword` / `db.auth.signOut` (`hashPassword` 삭제) |
   | `currentUser` | `db.auth.getSession()` |
-  | `listMyBoards` | `boards` 표에서 내 보드 + 카드 수 |
-  | `createBoard` / `getBoard` | `boards` 표 insert / select |
-  | `listCards` / `addCard` / `deleteCard` | `cards` 표 select(최신 300장) / insert / delete |
-  | 사진 | data URL 대신 `card-photos`에 파일로 올리고 주소를 `image_url`에 저장 |
-  | 다른 탭 반영 (`storage` 이벤트) | Supabase 실시간 구독으로 바꾸기 (다른 기기까지 반영) |
+  | `listMyBoards` | `boards`에서 내 보드 + `cards(count)`로 카드 수 |
+  | `createBoard` / `getBoard` | `boards` insert / id로 select (주소의 id 모양이 틀리면 바로 "없음") |
+  | `listCards` / `addCard` | `cards` select(최신 300장) / insert |
+  | 사진 | data URL 대신 JPEG 파일로 줄여 `card-photos/<보드id>/<번호>.jpg`에 올리고 주소를 `image_url`에 저장 |
+  | `deleteCard` | `cards` delete. 지워진 게 없으면 "보드 주인만 지울 수 있습니다". 사진 파일도 함께 지움 |
+  | `watchCards` (새로 만듦) | Supabase 실시간 구독. 다른 사람·다른 기기에서 붙이거나 지운 카드가 바로 반영 |
+  | `koreanError` (새로 만듦) | Supabase 영어 오류를 한국어 안내로 바꿈 |
 
-- [ ] 함수가 서버를 기다리게(비동기) 바뀌므로 `login.html`, `dashboard.html`, `board.html`에서 부르는 곳마다 `await` 붙이기
-- [ ] "이 브라우저에만 저장됩니다" 안내 띄우는 부분(`showSetupNotice`) 지우기
-- [ ] `README.md`의 "알아 둘 한계" 고치기
+- [x] 보드 주인이 카드를 지울 때 사진도 지울 수 있게 Supabase 규칙 추가 (마이그레이션 `card_photos_owner_delete`)
+- [x] `login.html`, `dashboard.html`, `board.html`에서 부르는 곳마다 `await` 붙이기
+- [x] 가입 후 "확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인해 주세요" 안내, 메일 링크로 돌아오면 자동 로그인
+- [x] 보드 화면에 "실시간 연결됨" 표시, 불러오는 동안 회색 칸, 없는 보드면 "링크 주소가 맞는지 확인해 주세요"
+- [x] "이 브라우저에만 저장됩니다" 안내 띄우는 부분(`showSetupNotice`) 지우기
+- [x] `README.md` 설명과 "알아 둘 한계" 고치기
 
 ---
 
 ## 5단계. 확인하고 다시 배포하기
 
-### 내 컴퓨터에서 먼저
+### 내 컴퓨터에서 먼저 (`wrangler dev`, Aside에서 주인 창과 로그인 안 한 손님 창 두 개로 확인)
 
-- [ ] 가입 → 보드 만들기 → 카드 붙이기
-- [ ] **다른 브라우저(또는 시크릿 창)** 에서 보드 링크를 열어 카드가 보이는지
-- [ ] 시크릿 창에서 붙인 카드가 원래 창에 새로고침 없이 뜨는지
-- [ ] 로그인 안 한 창에서 카드 지우기 버튼이 안 보이고, 지워지지도 않는지
-- [ ] 사진 카드가 올라가고 다른 창에서도 보이는지
-- [ ] 개발자 도구 Console에 빨간 오류가 없는지
+시험용 계정은 확인 메일을 받을 수 없어서 Supabase에 직접 만들어 쓰고, 끝난 뒤 계정·보드·카드·사진을 모두 지웠습니다.
+
+- [x] 로그인 → 보드 만들기 → 사진 카드 붙이기 (사진이 1KB JPEG로 줄어 올라가고 화면에 보임)
+- [x] **로그인 안 한 다른 창**에서 보드 링크를 열어 카드와 사진이 보이는지
+- [x] 손님 창에서 붙인 카드가 주인 창에 새로고침 없이 뜨는지
+- [x] 손님 창에는 "내 보드" 표시와 카드 지우기 버튼이 없는지
+- [x] 주인이 카드를 지우면 손님 창에서도 바로 사라지는지, 사진 파일도 지워지는지
+- [x] 없는 보드 주소에서 "보드를 찾을 수 없습니다"가 나오는지
+- [x] 로그아웃
+- [x] 콘솔에 오류·경고가 없는지, Supabase 보안 점검 경고 0개
+- [ ] **[모아]** 실제 이메일로 가입 → 확인 메일 링크 누르기 → 로그인 (확인 메일 흐름은 진짜 메일함이 있어야 해서 직접 확인)
 
 ### 배포
 
-- [ ] 커밋하고 `git push`
+- [x] 커밋하고 `git push` (4단계 끝에 함께 올림)
 - [ ] `wrangler deploy`
 - [ ] **[모아]** 폰과 노트북 두 기기로 같은 보드를 열어 카드 붙이기가 서로 보이는지 확인
 

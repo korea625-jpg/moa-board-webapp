@@ -38,6 +38,7 @@
     </form>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
   <script>
     const form = document.getElementById("auth-form");
@@ -75,7 +76,19 @@
       const password = form.password.value;
       submit.disabled = true;
       try {
-        mode === "signup" ? await signUp(email, password) : await signIn(email, password);
+        if (mode === "signup") {
+          const result = await signUp(email, password);
+          if (result.needsConfirm) {
+            // 메일 확인을 켜 두어서, 받은 메일의 링크를 눌러야 로그인할 수 있다
+            setMode("login");
+            form.email.value = result.email;
+            form.password.value = "";
+            submit.disabled = false;
+            return showMsg(result.email + " 으로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 여기서 로그인해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.", "ok");
+          }
+        } else {
+          await signIn(email, password);
+        }
       } catch (err) {
         submit.disabled = false;
         return showMsg(err.message, "error");
@@ -83,8 +96,15 @@
       location.href = "dashboard.html";
     });
 
-    // 이미 로그인한 사람은 바로 대시보드로
-    if (currentUser()) location.replace("dashboard.html");
+    // 이미 로그인한 사람은 바로 대시보드로.
+    // 확인 메일의 링크로 돌아온 경우에도 Supabase가 주소의 정보를 읽어 로그인시킨 뒤 여기로 온다
+    db.auth.onAuthStateChange((event, session) => {
+      if (session) location.replace("dashboard.html");
+    });
+    const params = new URLSearchParams(location.hash.slice(1) + "&" + location.search.slice(1));
+    if (params.get("error_description")) {
+      showMsg("메일 링크가 만료되었거나 이미 사용되었습니다. 로그인해 보시고, 안 되면 다시 가입해 주세요.", "error");
+    }
   </script>
 </body>
 </html>
