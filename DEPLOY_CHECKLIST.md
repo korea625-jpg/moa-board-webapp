@@ -3,7 +3,7 @@
 **GitHub**에 코드를 올리고, **Cloudflare Workers**로 사이트를 띄우고, **Supabase**에 데이터를 모아서 다른 사람이 링크로 같이 쓰게 합니다.
 
 - `[x]` 끝난 일 · `[ ]` 남은 일
-- **[사용자]** 표시는 본인이 직접 해야 하는 일입니다 (로그인, 비밀번호, 허용 버튼, 결제·약관 동의 등). 나머지는 Claude가 합니다.
+- **[모아]** 표시는 본인이 직접 해야 하는 일입니다 (로그인, 비밀번호, 허용 버튼, 결제·약관 동의 등). 나머지는 Claude가 합니다.
 - 브라우저 작업은 **Aside**에서 합니다.
 
 ```
@@ -43,10 +43,9 @@ Supabase ── 계정 · 보드 · 카드 · 사진 저장, 실시간 알림
 - [x] Supabase 로그인 (Aside)
 - [x] Google Search Console 로그인 (Aside)
 - [x] Microsoft Clarity 로그인 (Aside)
-- [ ] **[사용자]** Cloudflare 로그인 (Aside)
-  - Aside에 열린 `dash.cloudflare.com/login` 탭에서 비밀번호를 넣고 로그인합니다. 이메일은 넣어 두었습니다.
-  - 계정이 없으면 같은 화면의 **Sign up**으로 가입합니다.
-  - 메일 인증이나 2단계 확인 코드가 오면 직접 입력합니다.
+- [x] **[모아]** Cloudflare 계정 로그인 (Aside)
+  - 진행 기록: 처음엔 "Incorrect email or password."와 재설정 "Too many requests"(잠시 차단)로 막힘 → 가입 시도로 계정이 있는 걸 확인 → 계정 정리 후 로그인
+- [x] **[모아]** Cloudflare 이메일 인증 (가입 메일의 링크 누르기. 안 하면 workers.dev 주소를 만들 수 없음)
 
 ---
 
@@ -70,22 +69,28 @@ Supabase ── 계정 · 보드 · 카드 · 사진 저장, 실시간 알림
   - 가입 → 보드 만들기 → 카드 붙이기 → 보드 화면에 카드 표시까지 확인
   - `README.md`, `DEPLOY_CHECKLIST.md`, `wrangler.jsonc`는 사이트에서 열리지 않음(404)
   - 알아 둘 점: Cloudflare는 `login.html`을 `/login`처럼 `.html` 없는 주소로 바꿔 보여 줍니다. 보드 링크의 `?id=...`는 그대로 유지됩니다
-- [ ] 커밋하고 `git push` → GitHub 저장소 화면에서 `public/` 폴더가 보이는지 확인
+- [x] 커밋하고 `git push` → GitHub 저장소 화면에서 `public/` 폴더가 보이는지 확인
+  - 커밋 작성자 이메일은 GitHub 가림 이메일(`…@users.noreply.github.com`)로 해서 실제 이메일이 공개되지 않게 함
 
 ---
 
 ## 2단계. Cloudflare Workers에 배포하기
 
-- [ ] **[사용자]** Wrangler가 내 Cloudflare 계정을 쓰도록 허용
-  - Claude가 `wrangler login`을 실행하면 Aside에 Cloudflare 허용 화면이 열립니다.
-  - 화면에 나온 계정이 맞는지 보고 **Allow**를 누릅니다.
-- [ ] `wrangler whoami`로 계정 연결 확인
-- [ ] **[사용자]** (처음 한 번) workers.dev 하위 주소 이름 정하기
-  - 첫 배포 때 Cloudflare가 `<이름>.workers.dev`의 `<이름>`을 정하라고 하면, Aside에 열린 화면에서 원하는 이름을 넣습니다. 사이트 주소에 들어가니 영어 소문자로 짧게 정합니다.
-- [ ] `wrangler deploy`로 배포 → 사이트 주소 받기
-- [ ] 사이트 주소를 이 문서 맨 아래 "주소 모음"에 적기
-- [ ] 사이트 주소에서 첫 화면, 로그인 화면, 보드 화면이 열리는지 확인
-- [ ] 폰에서도 열어 보기
+- [x] **[모아]** Wrangler가 내 Cloudflare 계정을 쓰도록 허용
+  - Claude가 `wrangler login`을 실행하면 Aside에 "Wrangler wants to access your account" 화면이 열립니다.
+  - 계정이 맞는지 보고 맨 아래 **Authorize**를 누릅니다. **몇 분 안에** 눌러야 합니다 (늦으면 "Timed out"으로 끝나서 다시 열어야 함).
+  - 이 버튼은 내 계정에 권한을 주는 일이라 Claude가 대신 누를 수 없습니다.
+- [x] `wrangler whoami`로 계정 연결 확인
+- [x] workers.dev 하위 주소: 이메일 인증 뒤 Cloudflare가 자동으로 `korea625.workers.dev`를 만들어 줌
+  - 처음 시도한 `moa-board.workers.dev`는 다른 사람이 쓰고 있어 쓸 수 없었음
+  - 바꾸려면 Cloudflare → Workers & Pages → Account details → Subdomain의 연필 아이콘 (바꾸면 이 계정의 모든 Workers 주소가 바뀜)
+- [x] `wrangler deploy`로 배포 → 사이트 주소 https://moa-board.korea625.workers.dev
+  - 새 주소는 보안 인증서(HTTPS) 발급에 2분쯤 걸려서, 바로는 안 열릴 수 있음
+- [x] 사이트 주소를 이 문서 맨 아래 "주소 모음"에 적기
+- [x] 사이트 주소에서 첫 화면, 로그인 화면, 보드 화면이 열리는지 확인
+  - 가입 → 보드 만들기 → 카드 붙이기 → 보드 화면에 카드 표시까지 확인 (테스트 데이터는 지움)
+  - `README.md`, `DEPLOY_CHECKLIST.md`, `wrangler.jsonc`, `.git`은 사이트에서 열리지 않음(404)
+- [ ] **[모아]** 폰에서도 열어 보기 (https://moa-board.korea625.workers.dev)
 
 > 여기까지 하면 링크로 사이트는 열리지만, 데이터는 아직 각자 브라우저에만 저장됩니다. **같이 쓰려면 3~4단계**가 필요합니다.
 
@@ -93,9 +98,18 @@ Supabase ── 계정 · 보드 · 카드 · 사진 저장, 실시간 알림
 
 ## 3단계. Supabase 준비하기
 
+### 3-0. Supabase MCP 연결 (Claude가 Supabase를 직접 다루게)
+
+- [x] **[모아]** 공식 `supabase` 플러그인 설치 (claude.ai 플러그인 페이지에서 추가함, 설치 확인됨)
+- [ ] **[모아]** 새 대화 열기: 플러그인은 대화를 시작할 때 불러오므로, 이 폴더에서 새 대화를 열고 「DEPLOY_CHECKLIST.md 보고 3-0단계 Supabase 로그인부터 이어서 해 줘」라고 말합니다
+- [ ] **[모아]** Supabase 로그인: 새 대화 입력창에 `/mcp` → `supabase` → 로그인(Authenticate) → 브라우저의 Supabase 권한 화면에서 조직을 고르고 **Authorize**
+- [ ] 연결 확인 (Claude가 Supabase 조직·프로젝트 목록을 읽어 봄)
+
+> MCP가 연결되면 3-2 ~ 3-4의 SQL을 Claude가 직접 실행할 수 있습니다. 연결하지 않아도 Supabase 화면의 SQL Editor에 붙여 넣어 같은 일을 할 수 있습니다.
+
 ### 3-1. 프로젝트 만들기
 
-- [ ] **[사용자]** Supabase 새 프로젝트 만들기
+- [ ] **[모아]** Supabase 새 프로젝트 만들기
   - Aside에 열린 Supabase **New project** 화면에서 만듭니다.
   - Name: `moa-board`
   - Database Password: **Generate a password**를 누르고, 비밀번호 관리자에 저장합니다. 이 비밀번호는 Claude에게 알려 주지 않습니다.
@@ -170,7 +184,7 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 - [ ] Authentication → URL Configuration
   - Site URL: 2단계에서 받은 사이트 주소
   - Redirect URLs: 사이트 주소, `http://localhost:8000`
-- [ ] **[사용자]** 가입 확인 메일을 쓸지 정하기
+- [ ] **[모아]** 가입 확인 메일을 쓸지 정하기
   - 켜 두면(기본값) 가입 후 받은 메일의 링크를 눌러야 로그인됩니다. 안전하지만 수업 중 테스트가 느려집니다.
   - 무료 플랜은 확인 메일을 시간당 몇 통만 보낼 수 있습니다.
 
@@ -216,7 +230,7 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 - [ ] 커밋하고 `git push`
 - [ ] `wrangler deploy`
-- [ ] **[사용자]** 폰과 노트북 두 기기로 같은 보드를 열어 카드 붙이기가 서로 보이는지 확인
+- [ ] **[모아]** 폰과 노트북 두 기기로 같은 보드를 열어 카드 붙이기가 서로 보이는지 확인
 
 ---
 
@@ -237,8 +251,8 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 ### 개인정보
 
-- [ ] **[사용자]** 이메일을 받으므로, 공개 서비스로 운영한다면 개인정보 처리방침(무엇을 모으고 어디에 얼마나 보관하는지)을 둘지 정하기
-- [ ] **[사용자]** 탈퇴·삭제 요청을 어떻게 처리할지 정하기
+- [ ] **[모아]** 이메일을 받으므로, 공개 서비스로 운영한다면 개인정보 처리방침(무엇을 모으고 어디에 얼마나 보관하는지)을 둘지 정하기
+- [ ] **[모아]** 탈퇴·삭제 요청을 어떻게 처리할지 정하기
 
 ### 화면
 
@@ -261,7 +275,7 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 | 무엇 | 주소 |
 |---|---|
 | GitHub 저장소 | https://github.com/korea625-jpg/moa-board-webapp |
-| 사이트 | (2단계 후 적기) |
+| 사이트 | https://moa-board.korea625.workers.dev |
 | Supabase 프로젝트 | (3단계 후 적기) |
 
 ---
