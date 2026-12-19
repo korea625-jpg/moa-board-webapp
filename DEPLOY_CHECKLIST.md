@@ -346,11 +346,22 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 ---
 
+## 8단계. GitHub push로 자동 배포
+
+- [x] **[모아]** Cloudflare 앱 GitHub 로그인 허용 (Authorize)
+- [x] **[모아]** Cloudflare GitHub 앱을 `moa-board-webapp` 저장소에 설치 (Install & Authorize)
+- [x] Cloudflare → Workers & Pages → `moa-board` → Settings → Builds 에서 저장소 연결
+  - 저장소 `korea625-jpg/moa-board-webapp`, 브랜치 `main`
+  - Build command 없음, Deploy command `npx wrangler deploy`, Root directory `/`
+  - API 토큰은 Cloudflare가 자동으로 만듦 ("Workers Builds"). 다른 브랜치는 미리보기(`npx wrangler preview`)로 기본값 그대로
+- [x] 이 체크리스트를 push해서 자동 배포가 도는지 확인
+
 ## 업데이트하는 법 (배포 후)
 
 1. 코드를 고친다
-2. `git push` (GitHub에 기록)
-3. `wrangler deploy` (사이트에 반영, 몇 초)
+2. `git push` → Cloudflare가 1~2분 안에 자동으로 배포한다
+3. 진행 상황은 Cloudflare → Workers & Pages → `moa-board` → Deployments(또는 Builds)에서 본다. 실패하면 거기서 로그를 확인한다
+4. 급할 때는 예전처럼 `wrangler deploy`로 직접 올려도 된다
 
 ---
 
