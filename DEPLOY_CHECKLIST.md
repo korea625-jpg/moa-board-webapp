@@ -392,6 +392,22 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 
 ---
 
+## 11단계. Clarity 연결 (선택)
+
+Microsoft Clarity: 방문자가 어디를 누르고 어디까지 스크롤하는지 보여 주는 무료 분석 도구
+
+- [x] Clarity에 `moa5` 프로젝트 만들기 (사이트 주소 `https://moaboard.aiyoon.com`, 분류 "경력 및 교육"). 프로젝트 ID `zvf34q42yo`
+- [x] 추적 코드를 HTML 네 파일(`index`, `login`, `dashboard`, `board`)의 `<head>`에 넣고 push → 자동 배포
+  - 실제 사이트 주소(`aiyoon.com`, `workers.dev`)에서만 켜지게 함. 내 컴퓨터(`localhost`)에서 시험한 것은 섞이지 않음
+- [x] 코드가 도는지 확인: 사이트를 열면 Clarity 스크립트를 불러오고 방문 데이터를 `n.clarity.ms/collect`로 보냄. Clarity 대시보드에 "1 user is online"이 뜸
+  - Aside 브라우저는 추적 차단 기능 때문에 Clarity가 데이터를 보내지 않습니다. 확인은 다른 브라우저(앱 내장 브라우저, 크롬 등)로 합니다
+- [ ] **[모아]** 몇 시간 뒤 Clarity 대시보드에서 세션 수·녹화(Recordings)·히트맵이 보이는지 확인 (https://clarity.microsoft.com/projects/view/zvf34q42yo/dashboard)
+- [ ] **[모아]** 가입 안내 옆에 「방문 분석 도구 사용」 안내를 더할지 정하기
+  - Clarity 이용 약관은 사이트가 방문자에게 분석 도구를 쓴다고 알리도록 요구합니다
+  - 마스킹은 기본값 **Balanced**(균형)입니다. 입력 칸에 친 글자 같은 민감한 내용은 가려서 기록합니다. 설정은 Clarity → Settings → 마스킹
+
+---
+
 ## 기능 추가 기록
 
 - [x] 보드 고치기: 대시보드의 보드마다 「고치기」 버튼 → 이름·설명을 바꿔 저장 (보드 링크는 그대로)
