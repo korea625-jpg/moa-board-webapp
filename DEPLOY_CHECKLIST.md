@@ -201,7 +201,7 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
 - [x] Authentication → URL Configuration (Aside에서 설정, 새로고침 후에도 저장 확인)
   - Site URL: `https://moa-board.korea625.workers.dev` (원래 `http://localhost:3000`)
   - Redirect URLs: `https://moa-board.korea625.workers.dev/**`, `http://localhost:8787/**`
-- [ ] **[모아]** 가입 확인 메일을 쓸지 정하기
+- [x] **[모아]** 가입 확인 메일을 쓸지 정하기 → **켜 두기**로 정함 (Supabase 화면에서 Confirm email ON, Email 로그인 켜짐 확인)
   - 켜 두면(기본값) 가입 후 받은 메일의 링크를 눌러야 로그인됩니다. 안전하지만 수업 중 테스트가 느려집니다.
   - 무료 플랜은 확인 메일을 시간당 몇 통만 보낼 수 있습니다.
 
