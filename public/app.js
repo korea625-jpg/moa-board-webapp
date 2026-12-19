@@ -126,9 +126,12 @@ async function getBoard(id) {
 
 // ---------- 카드 ----------
 
-// 화면에서 쓰는 모양으로 맞춘다 (사진 주소는 image)
+// 화면에서 쓰는 모양으로 맞춘다 (사진 주소는 image).
+// 우리 사진 저장소 주소가 아니면 사진을 보여 주지 않는다 (서버 규칙과 같은 이중 잠금)
+const PHOTO_PREFIX = SUPABASE_URL + "/storage/v1/object/public/" + PHOTO_BUCKET + "/";
 function toCard(row) {
-  return { ...row, image: row.image_url || null };
+  const ok = typeof row.image_url === "string" && row.image_url.startsWith(PHOTO_PREFIX);
+  return { ...row, image: ok ? row.image_url : null };
 }
 
 // ponytail: 최근 300장만 돌려준다. 더 필요하면 "더 보기" 페이지 나누기를 붙인다
