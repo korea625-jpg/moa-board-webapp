@@ -299,7 +299,7 @@ RLS를 켜지 않으면 공개 키만 있으면 누구나 모든 보드와 카�
   - 프로젝트 사용량: https://supabase.com/dashboard/project/slpeorpsspsuzluijwae/reports
   - 조직 전체 무료 한도: https://supabase.com/dashboard/org/apwgkpjkhyuwbzrmvcks/usage (DB 500MB, 사진 저장소 1GB 등)
   - Cloudflare 요청 수: Cloudflare → Workers & Pages → `moa-board` → Metrics
-- [ ] (나중에) 도배 막기: 지금은 한 사람이 카드를 아주 많이 붙여도 막는 장치가 없습니다. 문제가 생기면 Cloudflare Workers에 요청 제한을 붙이거나 Supabase에 시간당 카드 수 제한을 둡니다
+- [x] (나중에) 도배 막기 → 10단계에서 **지금은 두기**로 정함. 도배가 실제로 생기면 10단계의 나·다를 다시 봅니다
 
 ### 개인정보
 
@@ -405,6 +405,34 @@ Microsoft Clarity: 방문자가 어디를 누르고 어디까지 스크롤하는
 - [ ] **[모아]** 가입 안내 옆에 「방문 분석 도구 사용」 안내를 더할지 정하기
   - Clarity 이용 약관은 사이트가 방문자에게 분석 도구를 쓴다고 알리도록 요구합니다
   - 마스킹은 기본값 **Balanced**(균형)입니다. 입력 칸에 친 글자 같은 민감한 내용은 가려서 기록합니다. 설정은 Clarity → Settings → 마스킹
+
+---
+
+## 최종 점검 (2026-12-19, Aside로 화면을 하나씩 열어 확인)
+
+| 어디 | 확인한 것 | 결과 |
+|---|---|---|
+| GitHub | 공개 저장소, 맨 위에 `public/`·`.gitignore`·`DEPLOY_CHECKLIST.md`·`README.md`·`wrangler.jsonc`만, 최신 커밋 `04b47c2` | ✅ |
+| GitHub | `public/`에 HTML 4개 + `app.js` + `style.css` | ✅ |
+| GitHub | Cloudflare 앱은 `moa-board-webapp` 저장소에만 접근 (Only select repositories) | ✅ |
+| Cloudflare | 커스텀 도메인 `moaboard.aiyoon.com`, workers.dev 주소 켜짐 | ✅ |
+| Cloudflare | 자동 배포: `main` 브랜치, `npx wrangler deploy`, 최근 Git 빌드 모두 성공 | ✅ |
+| Cloudflare | aiyoon.com DNS: `moaboard` 레코드 1개(Worker가 자동으로 만듦)뿐 | ✅ |
+| Supabase | `moa-board`(서울)와 예전 런던 프로젝트 둘 다 켜져 있음 | ✅ |
+| Supabase | Site URL `https://moaboard.aiyoon.com`, Redirect URLs 3개 | ✅ |
+| Supabase | 확인 메일 켜짐, 비밀번호 8자 이상 + 영문·숫자 | ✅ |
+| Supabase | `card-photos` 저장소: 공개, 1MB, JPEG만, 규칙 3개 | ✅ |
+| Supabase | `cards` 표 실시간 켜짐 | ✅ |
+| Supabase | 보안 점검: 오류 0, 경고 1 ("유출된 비밀번호 막기", 유료 기능이라 무료에서는 남음) | ⚠️ 알고 둔 것 |
+| Clarity | `moa5` 대시보드는 아직 "거의 완료" 화면(데이터 집계 전), "1명 온라인"은 보임 | ⏳ 시간이 지나야 함 |
+| 사이트 | 첫 화면 제목·`og:url`·개인정보 안내, 옛 안내 띠 없음 | ✅ |
+| 사이트 | 가입 탭 "8자 이상, 영문+숫자" 안내 | ✅ |
+| 사이트 | 보드 화면 "실시간 연결됨", 카드 붙이기 버튼, 없는 보드 안내 | ✅ |
+| 사이트 | 로그인 안 하고 대시보드 → 로그인 화면으로 보냄 | ✅ |
+| 사이트 | `README.md`, `DEPLOY_CHECKLIST.md`, `wrangler.jsonc`, `.git/config` → 404 | ✅ |
+| 사이트 | 예전 주소(workers.dev)도 열림, 폰 폭에서 넘침 없음 | ✅ |
+
+남은 일은 모두 **[모아]** 항목입니다: 카톡 미리보기 확인, 새 주소로 실제 가입 확인, Clarity 데이터 확인, 분석 도구 안내 문구 결정, (선택) 런던 프로젝트 정리.
 
 ---
 
