@@ -13,7 +13,7 @@
 |---|---|
 | `public/index.html` | 첫 화면. 소개와 「보드 만들기」 버튼 |
 | `public/login.html` | 이메일·비밀번호로 가입하고 로그인 |
-| `public/dashboard.html` | 로그인한 사람의 보드 목록, 새 보드 만들기, 링크 복사, 로그아웃 |
+| `public/dashboard.html` | 로그인한 사람의 보드 목록, 새 보드 만들기, 보드 이름·설명 고치기, 링크 복사, 로그아웃 |
 | `public/board.html?id=보드id` | 보드 화면. 카드를 보고 붙인다. 보드 주인은 카드를 지운다 |
 | `public/app.js` | 모든 페이지가 같이 쓰는 함수: Supabase 연결, 계정 · 보드 · 카드 · 사진 저장, 실시간 알림, 오류 문구, 시간 표시 |
 | `public/style.css` | 모든 페이지의 디자인. 색과 글꼴은 맨 위 `:root`에서 바꾼다 |

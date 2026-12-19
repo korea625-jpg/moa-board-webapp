@@ -44,6 +44,27 @@
     </section>
   </main>
 
+  <!-- 보드 고치기 창 (휴대폰에서는 아래에서 올라오는 시트) -->
+  <dialog id="edit-dialog" class="sheet" aria-labelledby="edit-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <form id="edit-form" class="sheet-body">
+      <div class="sheet-head">
+        <h2 id="edit-title">보드 고치기</h2>
+        <button type="button" class="icon-btn" data-close aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <label class="field"><span>보드 이름</span>
+        <input class="input" name="title" maxlength="60" required>
+      </label>
+      <label class="field"><span>설명 <span class="hint">· 선택</span></span>
+        <textarea class="input" name="description" maxlength="200" rows="3" placeholder="참여자에게 보일 안내 문구"></textarea>
+      </label>
+      <p class="hint edit-note">보드 링크는 그대로예요. 이미 나눠 준 링크로도 바뀐 이름이 보입니다.</p>
+      <button id="save-btn" class="btn btn-primary btn-block">저장하기</button>
+    </form>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
   <script>
@@ -53,20 +74,29 @@
     const createBtn = document.getElementById("create-btn");
     const colorKeys = Object.keys(CARD_COLORS);
 
+    // 보드 카드 안의 이름·설명·카드 수 (고친 뒤 이 부분만 다시 그린다)
+    function fillBoard(item, board) {
+      item.querySelectorAll(":scope > h3, :scope > p, :scope > .board-meta").forEach(n => n.remove());
+      const parts = [el("h3", null, board.title)];
+      if (board.description) parts.push(el("p", null, board.description));
+      parts.push(el("span", "board-meta", "카드 " + board.card_count + "장 · " + timeAgo(board.created_at) + " 만듦"));
+      item.querySelector(".board-badge").after(...parts);
+    }
+
     function renderBoard(board, atTop) {
-      const cardCount = board.card_count;
       const color = colorKeys[list.querySelectorAll(".board-item").length % colorKeys.length];
       const item = el("article", "board-item c-" + color);
-      item.append(el("div", "board-badge"), el("h3", null, board.title));
-      if (board.description) item.append(el("p", null, board.description));
-      item.append(el("span", "board-meta", "카드 " + cardCount + "장 · " + timeAgo(board.created_at) + " 만듦"));
+      item.append(el("div", "board-badge"));
+      fillBoard(item, board);
 
       const row = el("div", "row");
       const open = el("a", "btn btn-sm btn-primary", "열기");
       open.href = "board.html?id=" + board.id;
       const copy = el("button", "btn btn-sm", "링크 복사");
       copy.addEventListener("click", () => copyText(boardLink(board.id)));
-      row.append(open, copy);
+      const edit = el("button", "btn btn-sm", "고치기");
+      edit.addEventListener("click", () => openEdit(board, item));
+      row.append(open, copy, edit);
       item.append(row);
 
       atTop ? list.prepend(item) : list.append(item);
@@ -113,6 +143,47 @@
       renderBoard({ ...board, card_count: 0 }, true);
       form.reset();
       toast("보드를 만들었습니다. 링크를 복사해 나눠 주세요");
+    });
+
+    // ----- 보드 고치기 -----
+    const editDialog = document.getElementById("edit-dialog");
+    const editForm = document.getElementById("edit-form");
+    const saveBtn = document.getElementById("save-btn");
+    let editing = null; // { board, item }
+
+    function openEdit(board, item) {
+      editing = { board, item };
+      editForm.elements.title.value = board.title;
+      editForm.elements.description.value = board.description || "";
+      editDialog.showModal();
+      editForm.elements.title.focus();
+    }
+
+    editDialog.querySelector("[data-close]").addEventListener("click", () => editDialog.close());
+    editDialog.addEventListener("click", (e) => { if (e.target === editDialog) editDialog.close(); });
+
+    editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!editing) return;
+      const title = editForm.elements.title.value.trim();
+      const description = editForm.elements.description.value.trim() || null;
+      if (!title) return toast("보드 이름을 적어 주세요");
+      const { board, item } = editing;
+      if (title === board.title && description === (board.description || null)) return editDialog.close();
+
+      saveBtn.disabled = true;
+      try {
+        const saved = await updateBoard(board.id, { title, description });
+        board.title = saved.title;
+        board.description = saved.description;
+        fillBoard(item, board);
+        editDialog.close();
+        toast("보드를 고쳤습니다");
+      } catch (err) {
+        toast(err.message);
+      } finally {
+        saveBtn.disabled = false;
+      }
     });
 
     document.getElementById("logout").addEventListener("click", async () => {

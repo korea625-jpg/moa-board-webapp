@@ -116,6 +116,18 @@ async function createBoard({ title, description }) {
   return data;
 }
 
+// 보드 이름·설명 고치기 (보드 주인만. 남의 보드면 바뀐 것이 없어서 오류)
+async function updateBoard(id, { title, description }) {
+  const { data, error } = await db.from("boards")
+    .update({ title, description: description || null })
+    .eq("id", id)
+    .select()
+    .maybeSingle();
+  if (error) throw fail(error, "보드를 고치지 못했습니다.");
+  if (!data) throw new Error("보드 주인만 고칠 수 있습니다.");
+  return data;
+}
+
 // 없는 보드면 null
 async function getBoard(id) {
   if (!UUID_RE.test(id)) return null;
